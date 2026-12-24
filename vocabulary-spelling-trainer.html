@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Spelling Trainer</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202534;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;padding:24px;min-height:100vh;display:grid;place-items:center}
+.app{width:min(760px,100%);background:#fff;border:1px solid #e5e9f2;border-radius:22px;padding:26px;box-shadow:0 12px 40px #26334d12}
+h1{font-size:clamp(24px,4vw,32px);margin:0 0 6px}.sub{color:#687086;margin:0 0 22px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+select,button,input{font:inherit;border-radius:12px;padding:11px 14px;border:1px solid #d9deea;background:#fff}
+select{flex:1;min-width:140px}button{cursor:pointer;font-weight:650}button.primary{background:#425bd8;color:#fff;border-color:#425bd8}
+button:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:#f7f8fc;border-radius:18px;padding:24px;text-align:center}
+.kicker{font-size:13px;color:#747d92;font-weight:700;letter-spacing:.06em}
+.meaning{font-size:clamp(25px,5vw,36px);font-weight:750;margin:12px 0 6px}
+.hint{color:#7b8498;font-size:14px}
+input[type=text]{width:100%;font-size:20px;margin:18px 0 10px;text-align:center;outline:none}
+input:focus{border-color:#526be5;box-shadow:0 0 0 3px #526be51a}
+.feedback{min-height:28px;font-weight:650;margin:4px 0 12px}
+.good{color:#16834c}.bad{color:#c34b42}
+.stats{display:flex;gap:10px;margin:18px 0}.stat{flex:1;background:#f7f8fc;border-radius:13px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:22px}.stat span{font-size:12px;color:#747d92}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.small{font-size:13px;color:#747d92;margin-top:18px}
+.missed{margin-top:20px;border-top:1px solid #e8ebf2;padding-top:16px}
+.missed h3{margin:0 0 8px;font-size:16px}.missed ul{margin:0;padding-left:22px;color:#596176}
+.hidden{display:none}
+@media(max-width:520px){body{padding:12px}.app{padding:18px}.stats{gap:6px}.stat{padding:10px 5px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Vocabulary Spelling Trainer</h1>
+  <p class="sub">ฝึกจำคำศัพท์ด้วยการอ่านความหมายภาษาไทย แล้วพิมพ์คำศัพท์ภาษาอังกฤษให้ถูกต้อง</p>
+  <div class="controls">
+    <select id="setSelect" aria-label="เลือกชุดคำศัพท์">
+      <option value="all">ทุกชุด (A–D)</option>
+      <option value="1A">ชุด 1A</option><option value="1B">ชุด 1B</option>
+      <option value="1C">ชุด 1C</option><option value="1D">ชุด 1D</option>
+      <option value="2A">ชุด 2A</option><option value="2B">ชุด 2B</option>
+      <option value="2C">ชุด 2C</option><option value="2D">ชุด 2D</option>
+    </select>
+    <select id="orderSelect" aria-label="รูปแบบคำศัพท์">
+      <option value="random">สุ่มคำศัพท์</option><option value="ordered">เรียงตามลำดับ</option>
+    </select>
+    <button id="restartBtn">เริ่มใหม่</button>
+  </div>
+  <section class="panel">
+    <div class="kicker" id="progress">คำที่ 1</div>
+    <div class="meaning" id="meaning">ความหมายภาษาไทย</div>
+    <div class="hint" id="setLabel">ชุด 1A</div>
+    <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำศัพท์ภาษาอังกฤษ...">
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="actions">
+      <button class="primary" id="checkBtn">ตรวจคำตอบ</button>
+      <button id="skipBtn">ข้ามคำนี้</button>
+      <button id="nextBtn" disabled>คำถัดไป</button>
+    </div>
+  </section>
+  <div class="stats">
+    <div class="stat"><strong id="correctCount">0</strong><span>ตอบถูก</span></div>
+    <div class="stat"><strong id="wrongCount">0</strong><span>ตอบผิด</span></div>
+    <div class="stat"><strong id="remainingCount">0</strong><span>เหลือ</span></div>
+  </div>
+  <section class="missed hidden" id="missedBox"><h3>คำที่ควรทบทวน</h3><ul id="missedList"></ul></section>
+  <p class="small">หมายเหตุ: ความหมายเป็นคำแปลเบื้องต้น ควรตรวจเทียบกับหนังสือเรียน โดยเฉพาะคำที่อาจสะกดคลาดเคลื่อน</p>
+</main>
+<script>
+const words = [
+["1A","Concept","แนวคิด; มโนทัศน์"],["1A","Exceptional","ยอดเยี่ยม; เป็นพิเศษ"],["1A","Familiar","คุ้นเคย"],["1A","Unfamiliar","ไม่คุ้นเคย"],["1A","Manners","มารยาท"],["1A","Obey","เชื่อฟัง; ปฏิบัติตาม"],["1A","Disobey","ไม่เชื่อฟัง; ฝ่าฝืน"],["1A","Peculiar","แปลก; เฉพาะตัว"],["1A","Strict","เข้มงวด"],["1A","Vary","แตกต่าง; เปลี่ยนแปลง"],
+["1B","Accent","สำเนียง"],["1B","Criticize","วิจารณ์; ตำหนิ"],["1B","Frustrating","น่าหงุดหงิด"],["1B","Harsh","รุนแรง; कठोर"],["1B","Insult","ดูหมิ่น; คำดูถูก"],["1B","Major","สำคัญ; วิชาเอก"],["1B","Minor","เล็กน้อย; วิชาโท"],["1B","Native","พื้นเมือง; เจ้าของภาษา"],["1B","Straightforward","ตรงไปตรงมา; เข้าใจง่าย"],
+["1C","Aspect","แง่มุม; ด้าน"],["1C","Diverse","หลากหลาย"],["1C","Outgoing","ชอบเข้าสังคม; เป็นมิตร"],["1C","Pause","หยุดชั่วคราว"],["1C","Campus","บริเวณมหาวิทยาลัย"],["1C","Identity","อัตลักษณ์; ตัวตน"],["1C","Overwhelm","ทำให้รู้สึกท่วมท้น"],["1C","Reserved","เก็บตัว; สงวนท่าที"],
+["1D","Approve","อนุมัติ; เห็นชอบ"],["1D","Disapprove","ไม่เห็นด้วย; ไม่อนุมัติ"],["1D","Gesture","ท่าทาง; การแสดงท่าทาง"],["1D","Honor","เกียรติ; ให้เกียรติ"],["1D","Indicate","บ่งชี้; แสดงให้เห็น"],["1D","Knock","เคาะ"],["1D","Lap","ตัก"],["1D","Specific","เฉพาะเจาะจง"],
+["2A","Abstract","นามธรรม; บทคัดย่อ"],["2A","Commercial","เกี่ยวกับการค้า; โฆษณา"],["2A","Dialogue","บทสนทนา"],["2A","Novelist","นักเขียนนวนิยาย"],["2A","Observation","การสังเกต"],["2A","Releases","เผยแพร่; ปล่อยออกมา"],["2A","Script","บทละคร; บทภาพยนตร์"],["2A","Violent","รุนแรง"],
+["2B","Bizarre","ประหลาด; แปลกมาก"],["2B","Context","บริบท"],["2B","Lyrics","เนื้อเพลง"],["2B","Tone","น้ำเสียง; โทน"],["2B","Contemporary","ร่วมสมัย"],["2B","Feelings","ความรู้สึก"],["2B","Rhythm","จังหวะ"],["2B","Unfashionable","ไม่ทันสมัย; ไม่เป็นที่นิยม"],
+["2C","Classic","คลาสสิก; เป็นอมตะ"],["2C","Controversial","เป็นที่ถกเถียง"],["2C","Critic","นักวิจารณ์"],["2C","Mass media","สื่อมวลชน"],["2C","Portrait","ภาพเหมือน"],["2C","Scene","ฉาก; ภาพเหตุการณ์"],["2C","Striking","โดดเด่น; สะดุดตา"],["2C","Visual","เกี่ยวกับการมองเห็น; ภาพ"],
+["2D","Adsorbed","ถูกดูดซับบนพื้นผิว"],["2D","Colorful","มีสีสัน"],["2D","Compromise","การประนีประนอม; ประนีประนอม"],["2D","Glance","ชำเลืองมอง"],["2D","Solo","เดี่ยว; คนเดียว"],["2D","Soul","จิตวิญญาณ"],["2D","Tale","เรื่องเล่า; นิทาน"],["2D","Treeifying","คำนี้ควรตรวจสอบการสะกดจากต้นฉบับ"]
+];
+const $=id=>document.getElementById(id);
+let deck=[],index=0,correct=0,wrong=0,missed=[],locked=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){const set=$("setSelect").value;deck=words.filter(w=>set==="all"||w[0]===set);if($("orderSelect").value==="random")shuffle(deck);index=0;correct=0;wrong=0;missed=[];locked=false;$("missedBox").classList.add("hidden");render()}
+function render(){if(index>=deck.length){finish();return}locked=false;const [set,word,meaning]=deck[index];$("progress").textContent=`คำที่ ${index+1} / ${deck.length}`;$("meaning").textContent=meaning;$("setLabel").textContent=`ชุด ${set}`;$("answer").value="";$("answer").disabled=false;$("feedback").textContent="";$("feedback").className="feedback";$("checkBtn").disabled=false;$("nextBtn").disabled=true;$("answer").focus();stats()}
+function stats(){$("correctCount").textContent=correct;$("wrongCount").textContent=wrong;$("remainingCount").textContent=Math.max(0,deck.length-index)}
+function check(){if(locked)return;const typed=$("answer").value.trim().toLowerCase();if(!typed){$("feedback").textContent="พิมพ์คำตอบก่อนนะ";$("feedback").className="feedback bad";return}const target=deck[index][1].toLowerCase();if(typed===target){correct++;$("feedback").textContent="ถูกต้อง! เก่งมาก";$("feedback").className="feedback good"}else{wrong++;if(!missed.some(x=>x[1]===deck[index][1]))missed.push(deck[index]);$("feedback").textContent=`ยังไม่ถูก คำตอบคือ: ${deck[index][1]}`;$("feedback").className="feedback bad"}locked=true;$("answer").disabled=true;$("checkBtn").disabled=true;$("nextBtn").disabled=false;stats();$("nextBtn").focus()}
+function next(){if(!locked)return;index++;render()}
+function skip(){if(!missed.some(x=>x[1]===deck[index][1]))missed.push(deck[index]);nextForced()}
+function nextForced(){index++;render()}
+function finish(){$("progress").textContent="ครบทุกคำแล้ว!";$("meaning").textContent=`ทำได้ ${correct} จาก ${deck.length} คำ`; $("setLabel").textContent="สรุปผลการฝึก";$("answer").classList.add("hidden");$("feedback").textContent=`ตอบถูก ${correct} คำ • ตอบผิด/ข้าม ${wrong+missed.length-(new Set(missed.map(x=>x[1])).size)} รายการ`;$("checkBtn").disabled=true;$("skipBtn").disabled=true;$("nextBtn").disabled=true;stats();if(missed.length){$("missedBox").classList.remove("hidden");$("missedList").innerHTML=missed.map(w=>`<li><b>${escapeHtml(w[1])}</b> — ${escapeHtml(w[2])}</li>`).join("")}}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("checkBtn").addEventListener("click",check);$("nextBtn").addEventListener("click",next);$("skipBtn").addEventListener("click",skip);$("restartBtn").addEventListener("click",()=>{ $("answer").classList.remove("hidden");$("skipBtn").disabled=false;start()});$("setSelect").addEventListener("change",()=>{$("answer").classList.remove("hidden");$("skipBtn").disabled=false;start()});$("orderSelect").addEventListener("change",start);$("answer").addEventListener("keydown",e=>{if(e.key==="Enter"){locked?next():check()}});
+start();
+</script>
+</body>
+</html>
